@@ -23,7 +23,7 @@ export const metadata: Metadata = {
       "%s | Nick Martin-Kruck Technical Co-pilot for Early-Stage Founders",
   },
   description:
-    "Drop-in technical co-pilot for early-stage founders. Nick Martin helps startups understand context fast, unblock teams, and ship products - without full-time hire overhead.",
+    "Drop-in technical co-pilot for early-stage founders. Nick Martin-Kruck helps startups understand context fast, unblock teams, and ship products - without full-time hire overhead.",
   keywords: [
     "fractional CTO",
     "fractional technical leader",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   creator: "Nick Martin-Kruck",
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "en_GB",
     url: "https://tenasta.com",
     title: "Nick Martin-Kruck - Technical Co-pilot for Early-Stage Founders",
     description:

@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  allowedDevOrigins: ["tenasta.foundry.tenastalabs.com", "tenasta.foundry"],
 };
 
 export default nextConfig;

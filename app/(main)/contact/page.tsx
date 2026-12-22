@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Mail, Calendar, Clock, ArrowRight } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ObfuscatedEmail } from "@/components/shared/obfuscated-email";
 import { contactContent } from "@/lib/content";
 
@@ -19,7 +19,7 @@ export default function ContactPage() {
 
   const [submittedName, setSubmittedName] = useState("");
   const [honeypot, setHoneypot] = useState("");
-  const [formLoadTime, setFormLoadTime] = useState<number>(0);
+  const formLoadTime = useRef(0);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<
@@ -29,7 +29,7 @@ export default function ContactPage() {
 
   // Capture when form loads for time-based bot detection
   useEffect(() => {
-    setFormLoadTime(Date.now());
+    formLoadTime.current = Date.now();
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,7 +45,7 @@ export default function ContactPage() {
         body: JSON.stringify({
           ...formData,
           honeypot,
-          formLoadTime,
+          formLoadTime: formLoadTime.current,
         }),
       });
 
@@ -66,9 +66,8 @@ export default function ContactPage() {
         message: "",
       });
       setHoneypot("");
-      setFormLoadTime(Date.now());
+      formLoadTime.current = Date.now();
     } catch (error) {
-      console.error("Form submission error:", error);
       setSubmitStatus("error");
       setErrorMessage(
         error instanceof Error ? error.message : "Something went wrong"
@@ -171,6 +170,7 @@ export default function ContactPage() {
                   </label>
                   <Input
                     id="name"
+                    maxLength={120}
                     value={formData.name}
                     onChange={(e) =>
                       setFormData({ ...formData, name: e.target.value })
@@ -187,6 +187,7 @@ export default function ContactPage() {
                   </label>
                   <Input
                     id="email"
+                    maxLength={254}
                     type="email"
                     value={formData.email}
                     onChange={(e) =>
@@ -206,6 +207,7 @@ export default function ContactPage() {
                 </label>
                 <Input
                   id="company"
+                  maxLength={150}
                   value={formData.company}
                   onChange={(e) =>
                     setFormData({ ...formData, company: e.target.value })
@@ -245,6 +247,7 @@ export default function ContactPage() {
                 </label>
                 <Textarea
                   id="message"
+                  maxLength={10000}
                   rows={contactContent.form.fields.message.rows}
                   placeholder={contactContent.form.fields.message.placeholder}
                   value={formData.message}

@@ -1,39 +1,13 @@
-<div align="center">
-  <img src="public/images/tenasta-logo.png" alt="Tenasta" width="200" />
+# Tenasta web
 
-  <h3>Nick Martin-Kruck</h3>
-  <h4>Technical co-pilot for early-stage founders</h4>
+The Next.js site for Tenasta Ltd. Use Node 24 and npm. Run `npm ci` followed by `npm run dev` for a local copy on http://127.0.0.1:3210.
 
-  <p>
-    I help founders ship and evolve real products when it counts – <br/>
-    while retaining control and building momentum.
-  </p>
+On Foundry the enabled user service already runs this checkout at [tenasta.foundry.tenastalabs.com](https://tenasta.foundry.tenastalabs.com). Use `systemctl --user restart tenasta-web` after installing dependencies and `journalctl --user -u tenasta-web` for logs. Caddy also accepts http://tenasta.foundry. The development origin list covers those two hosts.
 
-  <br/>
+## Configuration
 
-  <a href="https://tenasta.com/contact">
-    <strong>Start a conversation →</strong>
-  </a>
-</div>
+No credentials are required to preview the site. The optional settings are in `.env.example`. Configure all four Brevo settings in the deployment environment to enable delivery. Without them the contact API returns 503 for a valid submission. Leave analytics disabled on Foundry. Keep credentials out of version control.
 
----
+## Verification
 
-## What I Do
-
-**Drop-in technical leadership** for startups that need a senior technical leader without a full-time hire:
-
-- 🔍 **Readiness Audits** – Know where you stand before raising, launching, or hiring
-- 🚀 **Embedded Sprints** – Hands-on problem solving when you need to ship now
-- 🎯 **Launch Support** – Ship with confidence when it matters most
-
-## Experience
-
-20+ years shipping products across seed through growth stages. Former CTO, founding engineer, and technical leader who's learned what works (and what doesn't) the hard way.
-
-Built teams. Scaled systems. Shipped under pressure. Now helping founders navigate the same challenges.
-
-## Get In Touch
-
-Whether you have a specific project in mind or just want to explore how I might help:
-
-**[Let's talk](https://tenasta.com/contact)** • **[See my work](https://tenasta.com/projects)** • **[Ways to work together](https://tenasta.com/ways-to-work-together)**
+Run `npm run lint`, `npm test`, `npm run typecheck`, `npm run build` and `npm run format:check`. The tests mock mail delivery. The main site uses Tailwind 3 including custom print layouts. Keep ESLint 9 and TypeScript 6 until the Next lint dependencies support newer majors.

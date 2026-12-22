@@ -3,23 +3,6 @@ import type { MetadataRoute } from "next";
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://tenasta.com";
 
-  // TODO: Uncomment when playbooks are published
-  // const playbookSlugs = [
-  //   "mvp-health-check",
-  //   "first-engineer-hire",
-  //   "ai-integration-checklist",
-  //   "technical-debt-triage",
-  //   "launch-readiness",
-  //   "scaling-team-processes",
-  // ];
-
-  // const playbookEntries: MetadataRoute.Sitemap = playbookSlugs.map((slug) => ({
-  //   url: `${baseUrl}/playbooks/${slug}`,
-  //   lastModified: new Date(),
-  //   changeFrequency: "monthly",
-  //   priority: 0.7,
-  // }));
-
   return [
     {
       url: baseUrl,
@@ -57,6 +40,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.7,
     },
-    // ...playbookEntries, // TODO: Add when playbooks are published
+    {
+      url: `${baseUrl}/profile`,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
   ];
 }

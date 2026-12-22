@@ -1,110 +1,76 @@
-import * as brevo from "@getbrevo/brevo";
-import { NextResponse } from "next/server";
+const minimumTime = 10_000;
+const failure = "Message could not be sent. Please try again or email me.";
 
-const BOT_DETECTION_TIME_THRESHOLD = 10000; // 10 seconds
-
-const apiInstance = new brevo.TransactionalEmailsApi();
-apiInstance.setApiKey(
-  brevo.TransactionalEmailsApiApiKeys.apiKey,
-  process.env.BREVO_API_KEY!
-);
+function invalid(error: string, status = 400) {
+  return Response.json({ error }, { status });
+}
 
 export async function POST(request: Request) {
-  try {
-    // Parse request body
-    const body = await request.json();
-    const { name, email, company, service, message, honeypot, formLoadTime } =
-      body;
-
-    // Honeypot check - if filled, it's a bot
-    if (honeypot && honeypot.trim() !== "") {
-      console.log("Bot detected: honeypot filled");
-      return NextResponse.json(
-        { error: "Invalid submission" },
-        { status: 400 }
-      );
-    }
-
-    // Time-based check - form must be open for at least 3 seconds
-    // Bots typically submit instantly
-    const submissionTime = Date.now();
-    const timeElapsed = submissionTime - formLoadTime;
-    if (timeElapsed < BOT_DETECTION_TIME_THRESHOLD) {
-      console.log("Bot detected: submission too fast", { timeElapsed });
-      return NextResponse.json(
-        { error: "Invalid submission" },
-        { status: 400 }
-      );
-    }
-
-    // Basic validation
-    if (!name || !email || !message) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
-    }
-
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Invalid email address" },
-        { status: 400 }
-      );
-    }
-
-    // Prepare email
-    const sendSmtpEmail = new brevo.SendSmtpEmail();
-    sendSmtpEmail.sender = {
-      name: process.env.BREVO_FROM_NAME!,
-      email: process.env.BREVO_FROM_EMAIL!,
-    };
-    sendSmtpEmail.to = [{ email: process.env.BREVO_TO_EMAIL! }];
-    sendSmtpEmail.replyTo = { email, name };
-    sendSmtpEmail.subject = `Contact Form: ${service || "General Inquiry"} - ${name}`;
-    sendSmtpEmail.htmlContent = `
-      <h2>New Contact Form Submission</h2>
-      <p><strong>From:</strong> ${name} (${email})</p>
-      ${company ? `<p><strong>Company:</strong> ${company}</p>` : ""}
-      ${service ? `<p><strong>Interest:</strong> ${service}</p>` : ""}
-      <p><strong>Message:</strong></p>
-      <p>${message.replace(/\n/g, "<br>")}</p>
-    `;
-
-    // Send email via Brevo
-    await apiInstance.sendTransacEmail(sendSmtpEmail);
-
-    return NextResponse.json({ success: true }, { status: 200 });
-  } catch (error) {
-    console.error("Contact form error:", error);
-
-    // Extract error message and status code
-    let errorMessage = "Failed to send email";
-    let statusCode = 500;
-
-    if (error instanceof Error) {
-      errorMessage = error.message;
-
-      // Check if this is a Brevo API error with response details
-      if (
-        "response" in error &&
-        error.response &&
-        typeof error.response === "object"
-      ) {
-        const response = error.response as {
-          body?: { message?: string };
-          statusCode?: number;
-        };
-        if (response.body?.message) {
-          errorMessage = response.body.message;
-        }
-        if (response.statusCode) {
-          statusCode = response.statusCode;
-        }
-      }
-    }
-
-    return NextResponse.json({ error: errorMessage }, { status: statusCode });
+  const body = await request.json().catch(() => null);
+  if (
+    !body ||
+    (body.honeypot !== undefined && body.honeypot !== "") ||
+    !Number.isFinite(body.formLoadTime)
+  ) {
+    return invalid("Invalid submission.");
   }
+  if (Date.now() - body.formLoadTime < minimumTime) {
+    return invalid("Please wait a few seconds and send your message again.");
+  }
+
+  const { name, email, company = "", service = "", message } = body;
+  if (
+    ![name, email, company, service, message].every(
+      (value) => typeof value === "string"
+    ) ||
+    !name.trim() ||
+    !message.trim() ||
+    name.length > 120 ||
+    company.length > 150 ||
+    service.length > 80 ||
+    message.length > 10000 ||
+    /[\r\n]/.test(name + service)
+  ) {
+    return invalid("Please check your name and message.");
+  }
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return invalid("Please check your email address.");
+  }
+
+  const { BREVO_API_KEY, BREVO_FROM_NAME, BREVO_FROM_EMAIL, BREVO_TO_EMAIL } =
+    process.env;
+  if (
+    !BREVO_API_KEY ||
+    !BREVO_FROM_NAME ||
+    !BREVO_FROM_EMAIL ||
+    !BREVO_TO_EMAIL
+  ) {
+    return invalid(failure, 503);
+  }
+
+  try {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": BREVO_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sender: { name: BREVO_FROM_NAME, email: BREVO_FROM_EMAIL },
+        to: [{ email: BREVO_TO_EMAIL }],
+        replyTo: { email, name },
+        subject: `Contact Form: ${service || "General enquiry"} - ${name}`,
+        textContent: [
+          `From: ${name} (${email})`,
+          company && `Company: ${company}`,
+          service && `Interest: ${service}`,
+          `\nMessage:\n${message}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (response.ok) return Response.json({ success: true });
+  } catch {
+    // Never log form fields or return provider details to the browser.
+  }
+  return invalid(failure, 502);
 }
